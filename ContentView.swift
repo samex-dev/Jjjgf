@@ -2,12 +2,16 @@ import SwiftUI
 import WebKit
 import UIKit
 
-// Trident IPA shell v6:
+// Trident IPA shell v7:
 // - WKWebView loads the live site full-screen (no black bars, see build.yml plist patch)
-// - a NATIVE floating Liquid Glass pill (system ultra-thin material; on iOS 26/27
-//   the system renders materials with Liquid Glass optics) floats over the page
-//   with Back / Forward / Reload / Home. This bar is drawn by the app itself,
-//   so it gets Apple's real glass - the page inside stays web content.
+// - a NATIVE floating Liquid Glass pill floats over the page with
+//   Back / Forward / Reload / Home. On iOS 26+ it uses the real system
+//   .glassEffect() Liquid Glass material (refraction + specular edge sampled
+//   from the page behind it); older systems fall back to ultraThinMaterial.
+//   This bar is drawn by the app itself, so it gets Apple's real glass -
+//   the page inside stays web content.
+// NOTE: glassEffect() needs the iOS 26 SDK to compile, so build.yml runs
+// on macos-26 / macos-latest (Xcode 26) only.
 
 final class WebCoordinator: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var canGoBack = false
@@ -68,12 +72,26 @@ struct WebView: UIViewRepresentable {
     }
 }
 
-// The floating native-glass pill: real system material blurring/refracting
+// The floating native-glass pill: real Liquid Glass blurring/refracting
 // the web page behind it, like the floating bars in Apple's own apps.
 struct GlassBar: View {
     @ObservedObject var coordinator: WebCoordinator
 
     var body: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                pillContent
+                    .glassEffect(.regular, in: Capsule())
+            } else {
+                pillContent
+                    .background(Capsule().fill(.ultraThinMaterial))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.75))
+                    .shadow(color: Color.black.opacity(0.35), radius: 14, x: 0, y: 5)
+            }
+        }
+    }
+
+    private var pillContent: some View {
         HStack(spacing: 24) {
             glassButton(systemName: "chevron.backward", enabled: coordinator.canGoBack) {
                 coordinator.webView?.goBack()
@@ -92,9 +110,6 @@ struct GlassBar: View {
         .foregroundColor(.white)
         .padding(.horizontal, 22)
         .padding(.vertical, 11)
-        .background(Capsule().fill(.ultraThinMaterial))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.75))
-        .shadow(color: Color.black.opacity(0.35), radius: 14, x: 0, y: 5)
     }
 
     private func glassButton(systemName: String, enabled: Bool, action: @escaping () -> Void) -> some View {
