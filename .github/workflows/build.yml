@@ -1,0 +1,66 @@
+name: Build IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make app icon sizes
+        run: |
+          set -e
+          mkdir -p Assets.xcassets/AppIcon.appiconset
+          for s in 20 29 40 58 60 76 80 87 120 152 167 180 1024; do
+            sips -z $s $s icon-1024.png --out Assets.xcassets/AppIcon.appiconset/Icon-$s.png >/dev/null
+          done
+          cat > Assets.xcassets/AppIcon.appiconset/Contents.json <<'JSON'
+          {
+            "images": [
+              {"filename": "Icon-40.png", "idiom": "iphone", "scale": "2x", "size": "20x20"},
+              {"filename": "Icon-60.png", "idiom": "iphone", "scale": "3x", "size": "20x20"},
+              {"filename": "Icon-58.png", "idiom": "iphone", "scale": "2x", "size": "29x29"},
+              {"filename": "Icon-87.png", "idiom": "iphone", "scale": "3x", "size": "29x29"},
+              {"filename": "Icon-80.png", "idiom": "iphone", "scale": "2x", "size": "40x40"},
+              {"filename": "Icon-120.png", "idiom": "iphone", "scale": "3x", "size": "40x40"},
+              {"filename": "Icon-120.png", "idiom": "iphone", "scale": "2x", "size": "60x60"},
+              {"filename": "Icon-180.png", "idiom": "iphone", "scale": "3x", "size": "60x60"},
+              {"filename": "Icon-20.png", "idiom": "ipad", "scale": "1x", "size": "20x20"},
+              {"filename": "Icon-40.png", "idiom": "ipad", "scale": "2x", "size": "20x20"},
+              {"filename": "Icon-29.png", "idiom": "ipad", "scale": "1x", "size": "29x29"},
+              {"filename": "Icon-58.png", "idiom": "ipad", "scale": "2x", "size": "29x29"},
+              {"filename": "Icon-40.png", "idiom": "ipad", "scale": "1x", "size": "40x40"},
+              {"filename": "Icon-80.png", "idiom": "ipad", "scale": "2x", "size": "40x40"},
+              {"filename": "Icon-76.png", "idiom": "ipad", "scale": "1x", "size": "76x76"},
+              {"filename": "Icon-152.png", "idiom": "ipad", "scale": "2x", "size": "76x76"},
+              {"filename": "Icon-167.png", "idiom": "ipad", "scale": "2x", "size": "83.5x83.5"},
+              {"filename": "Icon-1024.png", "idiom": "ios-marketing", "scale": "1x", "size": "1024x1024"}
+            ],
+            "info": {"author": "xcode", "version": 1}
+          }
+          JSON
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build app (unsigned)
+        run: xcodebuild -project Trident.xcodeproj -scheme Trident -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: Pack unsigned IPA
+        run: |
+          set -e
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Trident.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload Trident-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Trident-unsigned-ipa
+          path: Trident-unsigned.ipa
+          if-no-files-found: error
