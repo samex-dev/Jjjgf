@@ -7,10 +7,13 @@ targets:
   Trident:
     type: application
     platform: iOS
-    sources:
-      - path: Trident
+        sources:
+      - path: .
         excludes:
           - icon-1024.png
+          - "**/*.yml"
+          - "**/*.md"
+          - .github
     settings:
       base:
         SWIFT_VERSION: "5.0"
