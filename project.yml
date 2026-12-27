@@ -6,11 +6,16 @@ options:
 targets:
   Trident:
     type: application
+    platform: iOS
+    sources:
+      - path: .
         excludes:
           - icon-1024.png
           - "**/*.yml"
           - "**/*.md"
           - .github
+          - .gitignore
+          - build
     settings:
       base:
         SWIFT_VERSION: "5.0"
