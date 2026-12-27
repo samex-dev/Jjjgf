@@ -6,9 +6,6 @@ options:
 targets:
   Trident:
     type: application
-    platform: iOS
-        sources:
-      - path: .
         excludes:
           - icon-1024.png
           - "**/*.yml"
