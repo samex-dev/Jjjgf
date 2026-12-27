@@ -10,6 +10,7 @@ targets:
       - ContentView.swift
       - TridentApp.swift
       - Assets.xcassets
+      - LaunchScreen.storyboard
     settings:
       base:
         SWIFT_VERSION: "5.0"
